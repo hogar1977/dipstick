@@ -303,34 +303,50 @@ function parseDiskUsage(text) {
 }
 
 function parseSnapshots(text) {
-  var data
-  try {
-    data = JSON.parse(String(text || ""))
-  } catch (error) {
-    return []
+  var rows = []
+  var seen = {}
+  var lines = String(text || "").split("\n")
+  for (var i = 0; i < lines.length && rows.length < MAX_LIST; i++) {
+    var match = /^\s*(\d{1,10})\s*[│|]\s*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})\s*[│|]\s*(.*?)\s*$/.exec(lines[i])
+    if (!match) continue
+    var number = Number(match[1])
+    if (!Number.isInteger(number) || number <= 0 || seen[number]) continue
+    seen[number] = true
+    rows.push({
+      number: number,
+      date: match[2].slice(0, 32),
+      description: match[3].slice(0, 120)
+    })
   }
-  var list = data && Array.isArray(data.root) ? data.root : []
-  var rows = list.filter(function(entry) {
-    return entry && Number.isInteger(entry.number) && entry.number > 0
-  }).map(function(entry) {
-    return {
-      number: entry.number,
-      date: typeof entry.date === "string" ? entry.date.slice(0, 32) : "",
-      description: typeof entry.description === "string" ? entry.description.slice(0, 120) : ""
-    }
-  }).sort(function(a, b) { return b.number - a.number }).slice(0, MAX_LIST)
-  for (var i = 0; i < rows.length; i++) rows[i].newest = i === 0
+  rows.sort(function(a, b) { return b.number - a.number })
+  for (var j = 0; j < rows.length; j++) rows[j].newest = j === 0
   return rows
+}
+
+function snapshotRanges(numbers) {
+  var ranges = []
+  for (var i = 0; i < numbers.length; i++) {
+    var last = ranges.length > 0 ? ranges[ranges.length - 1] : null
+    if (last && numbers[i] === last.end + 1) last.end = numbers[i]
+    else ranges.push({ start: numbers[i], end: numbers[i] })
+  }
+  return ranges.map(function(range) {
+    return range.start === range.end ? String(range.start) : range.start + ".." + range.end
+  })
 }
 
 function bootCommand(selection, kernels, snapshots) {
   var commands = []
   var known = {}
   ;(snapshots || []).forEach(function(entry) { known[entry.number] = entry })
-  var numbers = (selection.snapshots || []).filter(function(number) {
+  var numbers = []
+  ;(selection.snapshots || []).filter(function(number) {
     return Number.isInteger(number) && known[number] !== undefined
-  }).sort(function(a, b) { return a - b })
-  numbers.forEach(function(number) { commands.push("limine-snapper-remove " + number + ".." + number) })
+  }).sort(function(a, b) { return a - b }).forEach(function(number) {
+    if (numbers.indexOf(number) < 0) numbers.push(number)
+  })
+  var ranges = snapshotRanges(numbers)
+  if (ranges.length > 0) commands.push("limine-snapper-remove " + ranges.join(" "))
   var packages = []
   ;(kernels || []).forEach(function(kernel) {
     if (!kernel.removable || (selection.kernels || []).indexOf(kernel.package) < 0) return

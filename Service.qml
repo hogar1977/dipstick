@@ -23,6 +23,7 @@ Item {
   property var kernels: []
   property var bootUsage: []
   property var snapshots: []
+  property bool snapshotsLoaded: false
   property bool bootDenied: false
   property real knownBootUsed: -1
 
@@ -113,7 +114,8 @@ Item {
 
   function loadSnapshots() {
     bootDenied = false
-    snapshotReader.start(["/usr/bin/pkexec", "/usr/bin/snapper", "--no-dbus", "--jsonout", "-c", "root", "list"])
+    snapshotsLoaded = false
+    snapshotReader.start(["/usr/bin/pkexec", "/usr/bin/limine-snapper-list"])
   }
 
   function runInTerminal(command) {
@@ -198,8 +200,13 @@ Item {
     id: snapshotReader
     deadlineMs: 180000
     onFinished: function(ok, output) {
-      if (ok) root.snapshots = Model.parseSnapshots(output)
-      else root.bootDenied = true
+      if (ok) {
+        root.snapshots = Model.parseSnapshots(output)
+      } else {
+        root.snapshots = []
+        root.bootDenied = true
+      }
+      root.snapshotsLoaded = true
     }
   }
 }

@@ -24,7 +24,7 @@ omarchy plugin remove io.github.hogar1977.dipstick
 - In the popup, `Tab` or `h`/`l` changes page, `j`/`k` moves, and `Esc` closes.
 - On the Temp page, `x` or `Enter` cleans the selected row, `P` cleans all stale items, `G` rescans, `v` switches view and `/` searches.
 
-A ring uses your theme's normal color and switches to its alert color at the limit you set. Every limit, visible item and tracked disk can be changed under Settings.
+A ring uses your theme's normal color and switches to its alert color at the limit you set. Bar icons follow the bar's adaptive foreground, so they stay legible on light, dark and transparent backgrounds. Every limit, visible item and tracked disk can be changed under Settings.
 
 ## Disks
 
@@ -34,15 +34,17 @@ Dipstick shows one ring per independent pool of free space. btrfs subvolumes sha
 
 `/tmp` cleanup never touches items that a running process holds, that belong to another user, or that changed since you reviewed them.
 
-`/boot` cleanup lists kernels and snapshot entries for you to pick individually. Dipstick never deletes files in `/boot`. It shows the exact `limine-snapper-remove` and `pacman -R` commands and runs them in a visible terminal, where you authenticate. The running, default and last remaining kernels cannot be selected.
+`/boot` cleanup lists kernels and snapshot boot entries for you to pick individually. The snapshot list comes from the Limine menu, so it only offers entries that `limine-snapper-remove` can actually remove. Snapper snapshots without a boot entry are not listed; remove those with `snapper` if needed.
+
+Dipstick never deletes files in `/boot` itself. It shows the exact `limine-snapper-remove` and `pacman -R` commands and runs them in a visible terminal, where you authenticate. The running, default and last remaining kernels cannot be selected.
 
 ## Requirements and privileges
 
 - Omarchy Quattro and Python 3 from the base install. No extra Python packages.
 - Monitoring needs no root and makes no network requests.
-- **Measure /boot** and **List snapshots** ask for authentication through `pkexec`, because `/boot` and snapper data are readable by root only.
+- **Measure /boot** and **List boot entries** ask for authentication through `pkexec`, because `/boot` and Limine snapshot data are readable by root only.
 - `/boot` removal uses `sudo` in a visible terminal.
-- Optional tools: `nvidia-smi` for NVIDIA GPUs, `lspci` for GPU names, `limine-snapper-sync` and `snapper` for snapshot entries.
+- Optional tools: `nvidia-smi` for NVIDIA GPUs, `lspci` for GPU names, and `limine-snapper-sync` (which provides `limine-snapper-list`) for snapshot boot entries.
 
 ## Tests
 
@@ -51,6 +53,14 @@ python3 -B tests/test_janitor.py
 python3 -B tests/test_storage.py
 node tests/model.test.js
 ```
+
+## Changelog
+
+### 0.9.1
+
+- `/boot` cleanup now lists actual Limine snapshot boot entries instead of every Snapper snapshot, and explains when there are none.
+- Selected snapshot entries are removed with one grouped `limine-snapper-remove` command.
+- Bar icons use the bar's adaptive foreground, matching the rest of the shell on light, dark and transparent backgrounds.
 
 ## Inspired by
 

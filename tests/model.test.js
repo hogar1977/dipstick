@@ -71,13 +71,38 @@ test("boot command only includes verified selections", () => {
   ]
   const snapshots = [{ number: 12 }, { number: 13 }]
   const command = Model.bootCommand({ kernels: ["linux", "linux-omarchy", "bad; rm -rf /"], snapshots: [13, 99, "1;x"] }, kernels, snapshots)
-  assert.equal(command, "limine-snapper-remove 13..13 && sudo pacman -R linux linux-headers")
+  assert.equal(command, "limine-snapper-remove 13 && sudo pacman -R linux linux-headers")
 })
 
-test("snapshot parser ignores invalid entries and marks newest", () => {
-  const rows = Model.parseSnapshots(JSON.stringify({ root: [{ number: 0 }, { number: 4, date: "d" }, { number: "x" }, { number: 9, description: "new" }] }))
-  assert.deepEqual(rows.map(row => row.number), [9, 4])
+test("boot command groups consecutive snapshot ids", () => {
+  const snapshots = [{ number: 12 }, { number: 13 }, { number: 15 }]
+  assert.equal(Model.bootCommand({ kernels: [], snapshots: [13, 12] }, [], snapshots), "limine-snapper-remove 12..13")
+  assert.equal(Model.bootCommand({ kernels: [], snapshots: [15, 13] }, [], snapshots), "limine-snapper-remove 13 15")
+  assert.equal(Model.bootCommand({ kernels: [], snapshots: [99] }, [], snapshots), "")
+})
+
+test("snapshot parser reads Limine table rows and marks newest", () => {
+  const table = [
+    "",
+    " ID │ Date                │ Description",
+    "────┼─────────────────────┼─────────────",
+    " 9  │ 2026-11-29 16:20:29 │ newest",
+    " 4  │ 2026-11-28 08:00:00 │ older",
+    " 0  │ 2026-11-28 08:00:00 │ invalid",
+    " x  │ 2026-11-28 08:00:00 │ invalid",
+    " 4  │ 2026-11-27 08:00:00 │ duplicate",
+    " 12 | 2026-11-27 10:00:00 | ascii"
+  ].join("\n")
+  const rows = Model.parseSnapshots(table)
+  assert.deepEqual(rows.map(row => row.number), [12, 9, 4])
   assert.equal(rows[0].newest, true)
+  assert.equal(rows[0].description, "ascii")
+  assert.equal(rows[1].description, "newest")
+})
+
+test("snapshot parser returns nothing for an empty table", () => {
+  assert.deepEqual(Model.parseSnapshots(" ID │ Date │ Description"), [])
+  assert.deepEqual(Model.parseSnapshots(""), [])
 })
 
 test("disk usage parser keeps only paths in /boot", () => {

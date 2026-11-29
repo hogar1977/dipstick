@@ -131,6 +131,14 @@ Column {
   }
 
   TextLabel {
+    visible: !!root.service && root.service.snapshotsLoaded && root.snapshots.length === 0 && !root.service.bootDenied
+    width: parent.width
+    wrapMode: Text.WordWrap
+    muted: true
+    text: root.ctx.t("boot.noSnapshots")
+  }
+
+  TextLabel {
     visible: !!root.service && root.service.bootDenied
     width: parent.width
     text: root.ctx.t("boot.denied")

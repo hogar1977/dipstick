@@ -2,6 +2,13 @@
 
 Dipstick follows [Semantic Versioning](https://semver.org/). Bug fixes raise the patch number, new features raise the minor number, and breaking changes raise the major number. The version in `manifest.json` is the source of truth, and each release is tagged `vX.Y.Z`.
 
+## 0.9.1
+
+- `/boot` cleanup lists Limine snapshot boot entries instead of every Snapper snapshot, so only removable entries are offered.
+- An empty state explains when the Limine menu has no snapshot entries.
+- Snapshot removal runs as one grouped `limine-snapper-remove` command.
+- Bar icons follow the bar's adaptive foreground on light, dark and transparent backgrounds.
+
 ## 0.9.0
 
 First public release.

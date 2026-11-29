@@ -7,9 +7,10 @@ Item {
   property real level: 0
   property bool over: false
   property color alertColor: Color.urgent
+  property color foreground: Color.foreground
   property real span: 18
 
-  readonly property color tint: over ? alertColor : Color.foreground
+  readonly property color tint: over ? alertColor : foreground
   readonly property real bulbRadius: 3
   readonly property real fillHeight: 2 * bulbRadius + (span - 2 * bulbRadius) * level / 100
 

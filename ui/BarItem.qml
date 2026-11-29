@@ -27,6 +27,8 @@ WidgetButton {
       item: root.item
       size: root.ringSize
       alertColor: root.alertColor
+      foreground: root.foreground
+      background: root.bar ? root.bar.background : Color.background
     }
 
     Thermometer {
@@ -36,6 +38,7 @@ WidgetButton {
       over: !!root.item && !!root.item.temp && root.item.temp.over
       span: root.ringSize
       alertColor: root.alertColor
+      foreground: root.foreground
     }
   }
 }
