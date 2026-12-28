@@ -157,7 +157,7 @@ Column {
       required property var modelData
       title: modelData.package
       note: root.kernelNote(modelData)
-      enabledRow: modelData.removable
+      selectable: modelData.removable
       checked: root.pickedKernels.indexOf(modelData.package) >= 0
       onToggled: if (modelData.removable) root.pickedKernels = Model.toggled(root.pickedKernels, modelData.package)
     }

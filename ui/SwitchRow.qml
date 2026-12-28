@@ -8,19 +8,18 @@ Item {
   property string title: ""
   property string note: ""
   property bool checked: false
-  property bool enabledRow: true
+  property bool selectable: true
 
   signal toggled()
 
   width: parent ? parent.width : implicitWidth
-  implicitHeight: Math.max(toggle.implicitHeight, labels.implicitHeight) + Style.space(4)
-  opacity: enabledRow ? 1 : 0.5
+  implicitHeight: Math.max(selectable ? toggle.implicitHeight : 0, labels.implicitHeight) + Style.space(4)
 
   Column {
     id: labels
     anchors.left: parent.left
-    anchors.right: toggle.left
-    anchors.rightMargin: Style.space(10)
+    anchors.right: root.selectable ? toggle.left : parent.right
+    anchors.rightMargin: root.selectable ? Style.space(10) : 0
     anchors.verticalCenter: parent.verticalCenter
 
     TextLabel {
@@ -39,10 +38,10 @@ Item {
 
   ToggleSwitch {
     id: toggle
+    visible: root.selectable
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     checked: root.checked
-    interactive: root.enabledRow
     onToggled: root.toggled()
   }
 }

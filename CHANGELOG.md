@@ -7,6 +7,7 @@ Dipstick follows [Semantic Versioning](https://semver.org/). Bug fixes raise the
 - One **Scan /boot** button replaces **Measure /boot** and **List boot entries**. A single authentication fills in leftover kernels, snapshot boot entries, kernel sizes and space used.
 - If the snapshot entries cannot be listed, the rest of the scan still shows.
 - After a removal that needs a fresh look, Dipstick asks you to scan again.
+- Locked kernels no longer show a toggle, since they cannot be removed.
 
 ## 0.10.0
 
