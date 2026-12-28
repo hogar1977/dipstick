@@ -25,13 +25,12 @@ Item {
   property var bootScan: null
   property var bootResult: null
   property var bootSelection: null
-  property var snapshots: []
-  property bool snapshotsLoaded: false
   property bool bootDenied: false
   property real knownBootUsed: -1
 
   readonly property bool tmpBusy: scanner.busy || janitor.busy
-  readonly property bool bootBusy: kernelReader.busy || usageReader.busy || snapshotReader.busy || bootRunner.busy
+  readonly property bool bootBusy: kernelReader.busy || bootScanner.busy || bootRunner.busy
+  readonly property bool bootScanning: bootScanner.busy
   readonly property bool bootRunning: bootRunner.busy
   readonly property string helpers: decodeURIComponent(String(Qt.resolvedUrl("helpers")).replace(/^(file|qs):\/\//, ""))
   readonly property string themeBrightRed: {
@@ -111,20 +110,12 @@ Item {
     janitor.start(python("janitor.py", args))
   }
 
-  function measureBoot() {
+  function scanBoot() {
+    if (bootBusy) return
     bootDenied = false
+    bootResult = null
     kernelReader.start(python("bootcare.py"))
-    // A fixed script of system tools: nothing user-writable runs as root.
-    usageReader.start(["/usr/bin/pkexec", "/usr/bin/sh", "-c",
-      "du -xab --max-depth=3 /boot || exit 1; "
-      + "for f in /boot/limine.conf /boot/limine/limine.conf /boot/EFI/limine/limine.conf /boot/EFI/BOOT/limine.conf; do "
-      + "if [ -f \"$f\" ]; then echo " + Model.LIMINE_MARKER + "; cat \"$f\" || exit 1; echo; fi; done"])
-  }
-
-  function loadSnapshots() {
-    bootDenied = false
-    snapshotsLoaded = false
-    snapshotReader.start(["/usr/bin/pkexec", "/usr/bin/limine-snapper-list"])
+    bootScanner.start(["/usr/bin/pkexec", "/usr/bin/sh", "-c", Model.BOOT_SCAN])
   }
 
   function removeBootItems(mount, command, selection) {
@@ -138,16 +129,10 @@ Item {
     var done = bootSelection
     bootSelection = null
     bootResult = result || { code: null, before: 0, after: 0 }
-    if (bootResult.code === 0) {
-      snapshots = snapshots.filter(function(entry) { return done.snapshots.indexOf(entry.number) < 0 })
-      // Snapshots and packages share files, so only a new scan knows what they freed.
-      if (done.snapshots.length > 0 || done.kernels.length > 0) bootScan = null
-      else if (bootScan) bootScan = Model.withoutLeftovers(bootScan, bootInfo.entryToken, done.leftovers)
-    } else {
-      bootScan = null
-      snapshots = []
-      snapshotsLoaded = false
-    }
+    // Snapshots and packages share files, so after those, or a failure, only a new scan is accurate.
+    var onlyLeftovers = done.snapshots.length === 0 && done.kernels.length === 0
+    bootScan = bootResult.code === 0 && onlyLeftovers && bootScan
+      ? Model.withoutLeftovers(bootScan, bootInfo.entryToken, done.leftovers) : null
     kernelReader.start(python("bootcare.py"))
   }
 
@@ -219,7 +204,7 @@ Item {
   }
 
   HelperProcess {
-    id: usageReader
+    id: bootScanner
     deadlineMs: 180000
     onFinished: function(ok, output) {
       if (ok) root.bootScan = Model.parseBootScan(output)
@@ -232,20 +217,6 @@ Item {
     deadlineMs: 1830000
     onFinished: function(ok, output) {
       root.finishRemoval(ok ? Model.parseMessage(output.trim()) : null)
-    }
-  }
-
-  HelperProcess {
-    id: snapshotReader
-    deadlineMs: 180000
-    onFinished: function(ok, output) {
-      if (ok) {
-        root.snapshots = Model.parseSnapshots(output)
-      } else {
-        root.snapshots = []
-        root.bootDenied = true
-      }
-      root.snapshotsLoaded = true
     }
   }
 }

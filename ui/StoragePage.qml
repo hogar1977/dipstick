@@ -27,7 +27,7 @@ Column {
     next.hasFolder = !!scan && scan.rows.some(function(row) { return row.path === folder })
     return next
   })
-  readonly property var snapshots: service ? service.snapshots : []
+  readonly property var snapshots: scan && scan.snapshots ? scan.snapshots : []
   readonly property var usage: scan ? Model.bootSummary(scan.rows) : []
   readonly property var result: service ? service.bootResult : null
   readonly property bool running: !!service && service.bootRunning
@@ -61,6 +61,12 @@ Column {
 
   function percentOf(used) {
     return ctx.number(bootPool ? Model.percent(used, bootPool.total) || 0 : 0, 0)
+  }
+
+  function snapshotNote() {
+    if (!scan) return ""
+    if (!scan.snapshots) return ctx.t("boot.snapshotsUnavailable")
+    return scan.snapshots.length === 0 ? ctx.t("boot.noSnapshots") : ""
   }
 
   function resultText() {
@@ -159,29 +165,22 @@ Column {
 
   Row {
     visible: !!root.bootPool
-    spacing: Style.space(6)
+    spacing: Style.space(10)
 
     Button {
-      text: root.ctx.t("boot.measure")
+      id: scanButton
+      text: root.ctx.t(root.service && root.service.bootScanning ? "boot.scanning" : "boot.scan")
       bordered: true
       enabled: !!root.service && !root.service.bootBusy
-      onClicked: root.service.measureBoot()
+      onClicked: root.service.scanBoot()
     }
 
-    Button {
-      text: root.ctx.t("boot.loadSnapshots")
-      bordered: true
-      enabled: !!root.service && !root.service.bootBusy
-      onClicked: root.service.loadSnapshots()
+    TextLabel {
+      visible: !root.scan && !!root.result && !root.running
+      anchors.verticalCenter: scanButton.verticalCenter
+      muted: true
+      text: root.ctx.t("boot.scanAgain")
     }
-  }
-
-  TextLabel {
-    visible: !!root.service && root.service.snapshotsLoaded && root.snapshots.length === 0 && !root.service.bootDenied
-    width: parent.width
-    wrapMode: Text.WordWrap
-    muted: true
-    text: root.ctx.t("boot.noSnapshots")
   }
 
   TextLabel {
@@ -218,6 +217,32 @@ Column {
   }
 
   PanelSectionHeader {
+    visible: !!root.scan
+    text: root.ctx.t("boot.snapshots")
+  }
+
+  TextLabel {
+    visible: text !== ""
+    width: parent.width
+    wrapMode: Text.WordWrap
+    muted: true
+    font.pixelSize: Style.font.caption
+    text: root.snapshotNote()
+  }
+
+  Repeater {
+    model: root.snapshots
+
+    SwitchRow {
+      required property var modelData
+      title: "#" + modelData.number + "  " + modelData.date
+      note: modelData.newest ? root.ctx.t("boot.newest") + "  ·  " + modelData.description : modelData.description
+      checked: root.pickedSnapshots.indexOf(modelData.number) >= 0
+      onToggled: root.pickedSnapshots = Model.toggled(root.pickedSnapshots, modelData.number)
+    }
+  }
+
+  PanelSectionHeader {
     visible: root.usage.length > 0
     text: root.ctx.t("boot.usage")
   }
@@ -230,23 +255,6 @@ Column {
       title: modelData.path
       value: root.host.bytes(modelData.size)
       level: root.bootPool ? (Model.percent(modelData.size, root.bootPool.total) || 0) : 0
-    }
-  }
-
-  PanelSectionHeader {
-    visible: root.snapshots.length > 0
-    text: root.ctx.t("boot.snapshots")
-  }
-
-  Repeater {
-    model: root.snapshots
-
-    SwitchRow {
-      required property var modelData
-      title: "#" + modelData.number + "  " + modelData.date
-      note: modelData.newest ? root.ctx.t("boot.newest") + "  ·  " + modelData.description : modelData.description
-      checked: root.pickedSnapshots.indexOf(modelData.number) >= 0
-      onToggled: root.pickedSnapshots = Model.toggled(root.pickedSnapshots, modelData.number)
     }
   }
 }

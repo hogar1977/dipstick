@@ -1,6 +1,8 @@
 const assert = require("node:assert")
 const fs = require("node:fs")
+const os = require("node:os")
 const path = require("node:path")
+const { spawnSync } = require("node:child_process")
 const test = require("node:test")
 const vm = require("node:vm")
 
@@ -14,7 +16,7 @@ String.prototype.arg = function(value) {
 const source = fs.readFileSync(path.join(__dirname, "..", "Model.js"), "utf8").replace(".pragma library", "")
 const Model = {}
 vm.runInThisContext(`(function(exports) {${source}
-Object.assign(exports, { config, parseMessage, buildItems, barItems, bootCommand, parseSnapshots, parseBootScan, bootSummary, leftoverKernels, kernelBootSize, withoutLeftovers, diskLimit, pickGpu, rateLevel, filterScan })
+Object.assign(exports, { config, parseMessage, buildItems, barItems, bootCommand, parseSnapshots, BOOT_SCAN, parseBootScan, bootSummary, leftoverKernels, kernelBootSize, withoutLeftovers, diskLimit, pickGpu, rateLevel, filterScan })
 })`)(Model)
 
 const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "i18n", "en.json"), "utf8"))
@@ -152,6 +154,38 @@ test("removed leftovers disappear and shrink their parent", () => {
   assert.ok(!next.rows.some(row => row.path.includes("7.3.9-ga")))
   assert.equal(next.rows.find(row => row.path === `/boot/${token}`).size, 218)
   assert.deepEqual(Model.leftoverKernels(next, info).map(e => e.version), ["7.3.8-ga"])
+})
+
+function runScan(lister) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dipstick-scan-"))
+  try {
+    fs.mkdirSync(path.join(root, "boot", token, "7.3.9-ga"), { recursive: true })
+    fs.writeFileSync(path.join(root, "boot", token, "7.3.9-ga", "linux"), "x".repeat(100))
+    fs.writeFileSync(path.join(root, "boot", "limine.conf"), "timeout: 3")
+    const tool = path.join(root, "list")
+    if (lister) fs.writeFileSync(tool, "#!/bin/sh\n" + lister, { mode: 0o755 })
+    const script = Model.BOOT_SCAN.replaceAll("/usr/bin/limine-snapper-list", tool).replaceAll("/boot", root + "/boot")
+    const result = spawnSync("/usr/bin/sh", ["-c", script], { encoding: "utf8" })
+    assert.equal(result.status, 0)
+    return Model.parseBootScan(result.stdout.replaceAll(root, ""))
+  } finally {
+    fs.rmSync(root, { recursive: true })
+  }
+}
+
+test("one scan returns leftovers and snapshots", () => {
+  const scan = runScan("echo ' 9 │ 2026-11-29 16:20:29 │ newest'")
+  assert.deepEqual(Model.leftoverKernels(scan, info).map(e => e.version), ["7.3.9-ga"])
+  assert.deepEqual(scan.snapshots.map(row => row.number), [9])
+  assert.equal(Model.withoutLeftovers(scan, token, ["7.3.9-ga"]).snapshots.length, 1)
+})
+
+test("a missing, failing or empty snapshot list keeps the measurements", () => {
+  for (const [lister, expected] of [[null, null], ["echo ' 9 │ 2026-11-29 16:20:29 │ x'; exit 1", null], ["true", []]]) {
+    const scan = runScan(lister)
+    assert.deepEqual(scan.snapshots, expected)
+    assert.equal(Model.leftoverKernels(scan, info).length, 1)
+  }
 })
 
 test("boot command removes only listed leftovers and cleans up after packages", () => {

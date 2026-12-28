@@ -34,7 +34,7 @@ Dipstick shows one ring per independent pool of free space. btrfs subvolumes sha
 
 `/tmp` cleanup never touches items that a running process holds, that belong to another user, or that changed since you reviewed them.
 
-`/boot` cleanup lists kernels, leftover kernel folders and snapshot boot entries for you to pick individually. **Measure /boot** finds the leftovers: folders for kernel versions that are not running, have no modules installed and are not used by the Limine menu. The snapshot list comes from the Limine menu, so it only offers entries that `limine-snapper-remove` can actually remove. Snapper snapshots without a boot entry are not listed; remove those with `snapper` if needed.
+`/boot` cleanup lists kernels, leftover kernel folders and snapshot boot entries for you to pick individually. **Scan /boot** finds the leftovers: folders for kernel versions that are not running, have no modules installed and are not used by the Limine menu. The snapshot list comes from the Limine menu, so it only offers entries that `limine-snapper-remove` can actually remove. Snapper snapshots without a boot entry are not listed; remove those with `snapper` if needed.
 
 Dipstick never deletes files in `/boot` itself. It shows the exact `limine-snapper-remove`, `kernel-install remove` and `pacman -R` commands and runs them in a visible terminal, where you authenticate. When they finish, it shows how much space was freed. The running, default and last remaining kernels cannot be selected.
 
@@ -42,7 +42,7 @@ Dipstick never deletes files in `/boot` itself. It shows the exact `limine-snapp
 
 - Omarchy Quattro and Python 3 from the base install. No extra Python packages.
 - Monitoring needs no root and makes no network requests.
-- **Measure /boot** and **List boot entries** ask for authentication through `pkexec`, because `/boot` and Limine snapshot data are readable by root only.
+- **Scan /boot** asks for authentication through `pkexec`, because `/boot` and Limine snapshot data are readable by root only.
 - `/boot` removal uses `sudo` in a visible terminal.
 - Optional tools: `nvidia-smi` for NVIDIA GPUs, `lspci` for GPU names, and `limine-snapper-sync` (which provides `limine-snapper-list`) for snapshot boot entries.
 
@@ -56,6 +56,12 @@ node tests/model.test.js
 ```
 
 ## Changelog
+
+### 0.11.0
+
+- One **Scan /boot** button replaces **Measure /boot** and **List boot entries**. A single authentication fills in leftover kernels, snapshot boot entries, kernel sizes and space used.
+- If the snapshot entries cannot be listed, the rest of the scan still shows.
+- After a removal that needs a fresh look, Dipstick asks you to scan again.
 
 ### 0.10.0
 

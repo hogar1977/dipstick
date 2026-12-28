@@ -5,6 +5,18 @@ var MAX_LINE = 524288
 var MAX_LIST = 200
 var MAX_BOOT_ROWS = 5000
 var LIMINE_MARKER = "@dipstick-limine@"
+var SNAPSHOT_MARKER = "@dipstick-snapshots@"
+// Runs as root, so it is fixed and uses only system tools. Without a snapshot marker the list was unavailable.
+var BOOT_SCAN = [
+  "du -xab --max-depth=3 /boot || exit 1",
+  "for f in /boot/limine.conf /boot/limine/limine.conf /boot/EFI/limine/limine.conf /boot/EFI/BOOT/limine.conf; do",
+  "  if [ -f \"$f\" ]; then echo " + LIMINE_MARKER + "; cat \"$f\" || exit 1; echo; fi",
+  "done",
+  "if [ -x /usr/bin/limine-snapper-list ] && list=$(timeout 60 /usr/bin/limine-snapper-list); then",
+  "  echo; echo " + SNAPSHOT_MARKER + "; printf '%s\\n' \"$list\"",
+  "fi",
+  "exit 0"
+].join("\n")
 var RATE_FLOOR = 1024
 var RATE_CEILING = 1073741824
 var TEMP_FLOOR = 30
@@ -296,9 +308,12 @@ function toggled(list, value) {
   return next
 }
 
-// Output of the privileged scan: du rows, then the Limine config after a marker line.
+// Output of BOOT_SCAN: du rows, then the Limine config and the snapshot list, each after a marker line.
 function parseBootScan(text) {
   var source = String(text || "")
+  var listed = source.lastIndexOf("\n" + SNAPSHOT_MARKER + "\n")
+  var snapshots = listed < 0 ? null : parseSnapshots(source.slice(listed))
+  if (listed >= 0) source = source.slice(0, listed)
   var split = source.indexOf("\n" + LIMINE_MARKER + "\n")
   var lines = (split < 0 ? source : source.slice(0, split)).split("\n")
   var rows = []
@@ -307,7 +322,7 @@ function parseBootScan(text) {
     if (match && match[2] !== "/boot") rows.push({ size: Number(match[1]), path: match[2] })
   }
   rows.sort(function(a, b) { return b.size - a.size })
-  return { rows: rows, limine: split < 0 ? null : source.slice(split).toLowerCase() }
+  return { rows: rows, limine: split < 0 ? null : source.slice(split).toLowerCase(), snapshots: snapshots }
 }
 
 function bootSummary(rows) {
@@ -364,7 +379,7 @@ function withoutLeftovers(scan, token, versions) {
     return { path: row.path, size: row.size - removed }
   })
   rows.sort(function(a, b) { return b.size - a.size })
-  return { rows: rows, limine: scan.limine }
+  return { rows: rows, limine: scan.limine, snapshots: scan.snapshots }
 }
 
 function parseSnapshots(text) {

@@ -2,6 +2,12 @@
 
 Dipstick follows [Semantic Versioning](https://semver.org/). Bug fixes raise the patch number, new features raise the minor number, and breaking changes raise the major number. The version in `manifest.json` is the source of truth, and each release is tagged `vX.Y.Z`.
 
+## 0.11.0
+
+- One **Scan /boot** button replaces **Measure /boot** and **List boot entries**. A single authentication fills in leftover kernels, snapshot boot entries, kernel sizes and space used.
+- If the snapshot entries cannot be listed, the rest of the scan still shows.
+- After a removal that needs a fresh look, Dipstick asks you to scan again.
+
 ## 0.10.0
 
 - `/boot` cleanup lists leftover kernel folders: versions `kernel-install` copied there that are no longer installed. Remove them one by one.
