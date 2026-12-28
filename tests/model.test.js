@@ -14,7 +14,7 @@ String.prototype.arg = function(value) {
 const source = fs.readFileSync(path.join(__dirname, "..", "Model.js"), "utf8").replace(".pragma library", "")
 const Model = {}
 vm.runInThisContext(`(function(exports) {${source}
-Object.assign(exports, { config, parseMessage, buildItems, barItems, bootCommand, parseSnapshots, parseDiskUsage, diskLimit, pickGpu, rateLevel, filterScan })
+Object.assign(exports, { config, parseMessage, buildItems, barItems, bootCommand, parseSnapshots, parseBootScan, bootSummary, leftoverKernels, kernelBootSize, withoutLeftovers, diskLimit, pickGpu, rateLevel, filterScan })
 })`)(Model)
 
 const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "i18n", "en.json"), "utf8"))
@@ -105,9 +105,61 @@ test("snapshot parser returns nothing for an empty table", () => {
   assert.deepEqual(Model.parseSnapshots(""), [])
 })
 
-test("disk usage parser keeps only paths in /boot", () => {
-  const rows = Model.parseDiskUsage("5\t/boot/a\n9\t/boot/b\n99\t/boot\n7\t/etc/x\nnoise")
-  assert.deepEqual(rows.map(row => row.path), ["/boot/b", "/boot/a"])
+const token = "820c1f3fd18343f486e82ef15e6a38f5"
+const info = { entryToken: token, running: "7.3.11-ga", modules: ["7.3.11-ga", "7.3.11-1-omarchy"] }
+const folder = (version, size) => `${size}\t/boot/${token}/${version}\n${size - 1}\t/boot/${token}/${version}/linux\n`
+const scanText = folder("7.3.8-ga", 50) + folder("7.3.9-ga", 60) + folder("7.3.11-ga", 70)
+  + `90\t/boot/${token}/limine_history\n5\t/boot/${token}/limine_history/linux\n8\t/boot/${token}/7.0-empty\n`
+  + "40\t/boot/EFI/Linux/omarchy_linux-ga-bin.efi\n30\t/boot/EFI/Linux/omarchy_linux-ga.efi\n20\t/boot/vmlinuz-linux-ga\n"
+  + `278\t/boot/${token}\n999\t/boot\n7\t/etc/x\nnoise`
+const limine = body => `\n@dipstick-limine@\n${body}\n`
+
+test("boot scan keeps only paths in /boot and summarizes two levels", () => {
+  const scan = Model.parseBootScan(scanText)
+  assert.equal(scan.limine, null)
+  assert.ok(scan.rows.every(row => row.path.startsWith("/boot/")))
+  assert.ok(!Model.bootSummary(scan.rows).some(row => row.path.endsWith("/linux")))
+})
+
+test("leftovers exclude running, installed, snapshot and incomplete folders", () => {
+  const scan = Model.parseBootScan(scanText + limine("comment: Kernel version: 7.3.8-ga"))
+  assert.deepEqual(Model.leftoverKernels(scan, info), [{ version: "7.3.9-ga", size: 60 }, { version: "7.3.8-ga", size: 50 }])
+  assert.deepEqual(Model.leftoverKernels(scan, { ...info, modules: [...info.modules, "7.3.8-ga"] }).map(e => e.version), ["7.3.9-ga"])
+})
+
+test("leftovers used by Limine are not offered", () => {
+  const scan = Model.parseBootScan(scanText + limine(`path: boot():/${token.toUpperCase()}/7.3.9-ga/linux`))
+  assert.deepEqual(Model.leftoverKernels(scan, info).map(e => e.version), ["7.3.8-ga"])
+})
+
+test("nothing is offered when the facts are incomplete", () => {
+  const scan = Model.parseBootScan(scanText + limine("x"))
+  assert.deepEqual(Model.leftoverKernels(Model.parseBootScan(scanText), info), [])
+  assert.deepEqual(Model.leftoverKernels(scan, { ...info, modules: [] }), [])
+  assert.deepEqual(Model.leftoverKernels(scan, { ...info, entryToken: "" }), [])
+  assert.deepEqual(Model.leftoverKernels(null, info), [])
+})
+
+test("installed kernels count only their own boot files", () => {
+  const scan = Model.parseBootScan(scanText)
+  const kernel = { package: "linux-ga-bin", version: "7.3.11-ga", image: "linux-ga" }
+  assert.equal(Model.kernelBootSize(kernel, scan, token), 40 + 70 + 20)
+  assert.equal(Model.kernelBootSize(kernel, null, token), null)
+})
+
+test("removed leftovers disappear and shrink their parent", () => {
+  const next = Model.withoutLeftovers(Model.parseBootScan(scanText + limine("x")), token, ["7.3.9-ga"])
+  assert.ok(!next.rows.some(row => row.path.includes("7.3.9-ga")))
+  assert.equal(next.rows.find(row => row.path === `/boot/${token}`).size, 218)
+  assert.deepEqual(Model.leftoverKernels(next, info).map(e => e.version), ["7.3.8-ga"])
+})
+
+test("boot command removes only listed leftovers and cleans up after packages", () => {
+  const leftovers = [{ version: "7.3.8-ga" }, { version: "7.3.9-ga" }, { version: "7.1; reboot" }]
+  const picked = { kernels: ["linux"], leftovers: ["7.3.9-ga", "7.1; reboot", "7.3.11-ga"] }
+  const kernels = [{ package: "linux", version: "7.2.1-arch1", removable: true, headers: null, hasFolder: true }]
+  assert.equal(Model.bootCommand(picked, kernels, [], leftovers),
+    "sudo kernel-install remove 7.3.9-ga && sudo pacman -R linux && sudo kernel-install remove 7.2.1-arch1")
 })
 
 test("network level stays in range", () => {

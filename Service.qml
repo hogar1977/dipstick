@@ -21,14 +21,18 @@ Item {
   property var cleanResult: null
   property bool cleanFailed: false
   property var kernels: []
-  property var bootUsage: []
+  property var bootInfo: null
+  property var bootScan: null
+  property var bootResult: null
+  property var bootSelection: null
   property var snapshots: []
   property bool snapshotsLoaded: false
   property bool bootDenied: false
   property real knownBootUsed: -1
 
   readonly property bool tmpBusy: scanner.busy || janitor.busy
-  readonly property bool bootBusy: kernelReader.busy || usageReader.busy || snapshotReader.busy
+  readonly property bool bootBusy: kernelReader.busy || usageReader.busy || snapshotReader.busy || bootRunner.busy
+  readonly property bool bootRunning: bootRunner.busy
   readonly property string helpers: decodeURIComponent(String(Qt.resolvedUrl("helpers")).replace(/^(file|qs):\/\//, ""))
   readonly property string themeBrightRed: {
     var match = /^bright_red\s*=\s*"(#[0-9a-fA-F]{6})"/m.exec(themeColors.text())
@@ -109,7 +113,12 @@ Item {
 
   function measureBoot() {
     bootDenied = false
-    usageReader.start(["/usr/bin/pkexec", "/usr/bin/du", "-xb", "--max-depth=2", "/boot"])
+    kernelReader.start(python("bootcare.py"))
+    // A fixed script of system tools: nothing user-writable runs as root.
+    usageReader.start(["/usr/bin/pkexec", "/usr/bin/sh", "-c",
+      "du -xab --max-depth=3 /boot || exit 1; "
+      + "for f in /boot/limine.conf /boot/limine/limine.conf /boot/EFI/limine/limine.conf /boot/EFI/BOOT/limine.conf; do "
+      + "if [ -f \"$f\" ]; then echo " + Model.LIMINE_MARKER + "; cat \"$f\" || exit 1; echo; fi; done"])
   }
 
   function loadSnapshots() {
@@ -118,8 +127,28 @@ Item {
     snapshotReader.start(["/usr/bin/pkexec", "/usr/bin/limine-snapper-list"])
   }
 
-  function runInTerminal(command) {
-    if (command !== "") Quickshell.execDetached(["omarchy-launch-floating-terminal-with-presentation", command])
+  function removeBootItems(mount, command, selection) {
+    if (command === "" || bootRunner.busy) return
+    bootResult = null
+    bootSelection = selection
+    bootRunner.start(python("bootrun.py", [mount, command]))
+  }
+
+  function finishRemoval(result) {
+    var done = bootSelection
+    bootSelection = null
+    bootResult = result || { code: null, before: 0, after: 0 }
+    if (bootResult.code === 0) {
+      snapshots = snapshots.filter(function(entry) { return done.snapshots.indexOf(entry.number) < 0 })
+      // Snapshots and packages share files, so only a new scan knows what they freed.
+      if (done.snapshots.length > 0 || done.kernels.length > 0) bootScan = null
+      else if (bootScan) bootScan = Model.withoutLeftovers(bootScan, bootInfo.entryToken, done.leftovers)
+    } else {
+      bootScan = null
+      snapshots = []
+      snapshotsLoaded = false
+    }
+    kernelReader.start(python("bootcare.py"))
   }
 
   Component.onCompleted: Hub.publish(root)
@@ -183,7 +212,9 @@ Item {
     deadlineMs: 15000
     onFinished: function(ok, output) {
       var result = ok ? Model.parseMessage(output.trim()) : null
-      if (result && Array.isArray(result.kernels)) root.kernels = result.kernels
+      if (!result || !Array.isArray(result.kernels)) return
+      root.bootInfo = result
+      root.kernels = result.kernels
     }
   }
 
@@ -191,8 +222,16 @@ Item {
     id: usageReader
     deadlineMs: 180000
     onFinished: function(ok, output) {
-      if (ok) root.bootUsage = Model.parseDiskUsage(output)
+      if (ok) root.bootScan = Model.parseBootScan(output)
       else root.bootDenied = true
+    }
+  }
+
+  HelperProcess {
+    id: bootRunner
+    deadlineMs: 1830000
+    onFinished: function(ok, output) {
+      root.finishRemoval(ok ? Model.parseMessage(output.trim()) : null)
     }
   }
 

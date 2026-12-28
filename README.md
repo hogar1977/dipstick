@@ -34,9 +34,9 @@ Dipstick shows one ring per independent pool of free space. btrfs subvolumes sha
 
 `/tmp` cleanup never touches items that a running process holds, that belong to another user, or that changed since you reviewed them.
 
-`/boot` cleanup lists kernels and snapshot boot entries for you to pick individually. The snapshot list comes from the Limine menu, so it only offers entries that `limine-snapper-remove` can actually remove. Snapper snapshots without a boot entry are not listed; remove those with `snapper` if needed.
+`/boot` cleanup lists kernels, leftover kernel folders and snapshot boot entries for you to pick individually. **Measure /boot** finds the leftovers: folders for kernel versions that are not running, have no modules installed and are not used by the Limine menu. The snapshot list comes from the Limine menu, so it only offers entries that `limine-snapper-remove` can actually remove. Snapper snapshots without a boot entry are not listed; remove those with `snapper` if needed.
 
-Dipstick never deletes files in `/boot` itself. It shows the exact `limine-snapper-remove` and `pacman -R` commands and runs them in a visible terminal, where you authenticate. The running, default and last remaining kernels cannot be selected.
+Dipstick never deletes files in `/boot` itself. It shows the exact `limine-snapper-remove`, `kernel-install remove` and `pacman -R` commands and runs them in a visible terminal, where you authenticate. When they finish, it shows how much space was freed. The running, default and last remaining kernels cannot be selected.
 
 ## Requirements and privileges
 
@@ -50,11 +50,19 @@ Dipstick never deletes files in `/boot` itself. It shows the exact `limine-snapp
 
 ```sh
 python3 -B tests/test_janitor.py
+python3 -B tests/test_bootrun.py
 python3 -B tests/test_storage.py
 node tests/model.test.js
 ```
 
 ## Changelog
+
+### 0.10.0
+
+- `/boot` cleanup lists leftover kernel folders: versions `kernel-install` copied there that are no longer installed. Remove them one by one.
+- After a removal, Dipstick shows how much space was freed and how full `/boot` was before and after.
+- Installed kernels show the space they use on `/boot` instead of the package size, and locked ones say why.
+- Removing a kernel package also removes its `kernel-install` folder, if a measurement found one.
 
 ### 0.9.1
 

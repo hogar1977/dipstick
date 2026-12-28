@@ -2,6 +2,13 @@
 
 Dipstick follows [Semantic Versioning](https://semver.org/). Bug fixes raise the patch number, new features raise the minor number, and breaking changes raise the major number. The version in `manifest.json` is the source of truth, and each release is tagged `vX.Y.Z`.
 
+## 0.10.0
+
+- `/boot` cleanup lists leftover kernel folders: versions `kernel-install` copied there that are no longer installed. Remove them one by one.
+- After a removal, Dipstick shows how much space was freed and how full `/boot` was before and after.
+- Installed kernels show the space they use on `/boot` instead of the package size, and locked ones say why.
+- Removing a kernel package also removes its `kernel-install` folder, if a measurement found one.
+
 ## 0.9.1
 
 - `/boot` cleanup lists Limine snapshot boot entries instead of every Snapper snapshot, so only removable entries are offered.

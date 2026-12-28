@@ -10,8 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from common import clean_text, emit, read_text
 
 ORDER = re.compile(r"^\s*BOOT_ORDER\s*=\s*[\"']?([^\"'#\n]*)", re.M)
-SIZE = re.compile(r"^Installed Size\s*:\s*([\d.,]+)\s*(\w+)", re.M)
-UNITS = {"B": 1, "KiB": 1024, "MiB": 1048576, "GiB": 1073741824}
+IMAGE = re.compile(r"^/boot/vmlinuz-(\S+)$", re.M)
 
 
 def pacman(*arguments):
@@ -47,11 +46,17 @@ def default_packages(packages):
     return defaults
 
 
-def installed_size(package):
-    match = SIZE.search(pacman("-Qi", package))
-    if not match:
-        return None
-    return round(float(match[1].replace(",", ".")) * UNITS.get(match[2], 1))
+def boot_image(package):
+    match = IMAGE.search(pacman("-Qlq", package))
+    return match[1] if match else None
+
+
+def module_versions(root="/usr/lib/modules"):
+    return sorted(entry.name for entry in os.scandir(root) if entry.is_dir() and not entry.name.startswith("."))
+
+
+def entry_token():
+    return read_text("/etc/kernel/entry-token", 128) or read_text("/etc/machine-id", 128)
 
 
 def kernels():
@@ -66,7 +71,7 @@ def kernels():
     defaults = default_packages(names)
     for entry in entries:
         entry["default"] = entry["package"] in defaults
-        entry["size"] = installed_size(entry["package"])
+        entry["image"] = boot_image(entry["package"])
         headers = f"{entry['package']}-headers"
         entry["headers"] = headers if pacman("-Qq", headers).strip() == headers else None
         entry["removable"] = len(entries) > 1 and not entry["running"] and not entry["default"]
@@ -74,4 +79,10 @@ def kernels():
 
 
 if __name__ == "__main__":
-    emit({"v": 1, "kernels": kernels()})
+    emit({
+        "v": 1,
+        "kernels": kernels(),
+        "running": os.uname().release,
+        "modules": module_versions(),
+        "entryToken": entry_token(),
+    })
