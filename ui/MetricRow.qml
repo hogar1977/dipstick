@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 Column {
   id: root
@@ -11,7 +12,7 @@ Column {
   property real level: -1
   property real marker: -1
   property bool over: false
-  property color alertColor: Color.urgent
+  property color alertColor: Commons.Color.urgent
 
   width: parent ? parent.width : implicitWidth
   spacing: Style.space(3)
@@ -41,7 +42,7 @@ Column {
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       text: root.value
-      color: root.over ? root.alertColor : Color.foreground
+      color: root.over ? root.alertColor : Commons.Color.foreground
       font.bold: true
     }
   }

@@ -22,7 +22,7 @@ Panel {
   readonly property var pages: ["overview", "system", "storage", "temp", "network", "settings"]
   readonly property var cfg: Model.config(settings)
   readonly property var live: service ? service.live : ({})
-  readonly property color alertColor: service ? service.alertColor : Color.urgent
+  readonly property color alertColor: service ? service.alertColor : Commons.Color.urgent
   readonly property var ctx: ({
     t: function(key) { return strings.t(key) },
     number: function(value, decimals) { return Commons.I18n.formatNumber(value, decimals) }

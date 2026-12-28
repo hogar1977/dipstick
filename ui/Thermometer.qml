@@ -1,13 +1,13 @@
 import QtQuick
-import qs.Commons
+import qs.Commons as Commons
 
 Item {
   id: root
 
   property real level: 0
   property bool over: false
-  property color alertColor: Color.urgent
-  property color foreground: Color.foreground
+  property color alertColor: Commons.Color.urgent
+  property color foreground: Commons.Color.foreground
   property real span: 18
 
   readonly property color tint: over ? alertColor : foreground

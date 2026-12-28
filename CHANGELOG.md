@@ -2,6 +2,10 @@
 
 Dipstick follows [Semantic Versioning](https://semver.org/). Bug fixes raise the patch number, new features raise the minor number, and breaking changes raise the major number. The version in `manifest.json` is the source of truth, and each release is tagged `vX.Y.Z`.
 
+## 0.11.1
+
+- Fixed text and bar colors on Qt 6.12.
+
 ## 0.11.0
 
 - One **Scan /boot** button replaces **Measure /boot** and **List boot entries**. A single authentication fills in leftover kernels, snapshot boot entries, kernel sizes and space used.

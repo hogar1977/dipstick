@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../Model.js" as Model
 
@@ -142,7 +143,7 @@ Column {
     wrapMode: Text.WordWrap
     text: root.resultText()
     font.bold: true
-    color: !root.running && !!root.result && root.result.code !== 0 ? root.host.alertColor : Color.foreground
+    color: !root.running && !!root.result && root.result.code !== 0 ? root.host.alertColor : Commons.Color.foreground
   }
 
   PanelSectionHeader {

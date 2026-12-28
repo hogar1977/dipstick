@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.Commons
+import qs.Commons as Commons
 import "Model.js" as Model
 import "Hub.js" as Hub
 import "ui"
@@ -37,9 +37,9 @@ Item {
     var match = /^bright_red\s*=\s*"(#[0-9a-fA-F]{6})"/m.exec(themeColors.text())
     return match ? match[1] : ""
   }
-  readonly property color brightRed: themeBrightRed !== "" ? themeBrightRed : Color.urgent
-  readonly property color alertColor: Color.urgent.hslSaturation >= 0.3 ? Color.urgent
-    : brightRed.hslSaturation >= 0.3 ? brightRed : Color.urgent
+  readonly property color brightRed: themeBrightRed !== "" ? themeBrightRed : Commons.Color.urgent
+  readonly property color alertColor: Commons.Color.urgent.hslSaturation >= 0.3 ? Commons.Color.urgent
+    : brightRed.hslSaturation >= 0.3 ? brightRed : Commons.Color.urgent
 
   function python(script, args) {
     return ["/usr/bin/python3", "-I", "-B", helpers + "/" + script].concat(args || [])
@@ -141,14 +141,14 @@ Item {
 
   FileView {
     id: themeColors
-    path: Color.currentThemePath + "/colors.toml"
+    path: Commons.Color.currentThemePath + "/colors.toml"
     watchChanges: true
     printErrors: false
     onFileChanged: reload()
   }
 
   Connections {
-    target: Color
+    target: Commons.Color
     function onUrgentChanged() { themeColors.reload() }
     function onForegroundChanged() { themeColors.reload() }
   }

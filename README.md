@@ -57,6 +57,10 @@ node tests/model.test.js
 
 ## Changelog
 
+### 0.11.1
+
+- Fixed text and bar colors on Qt 6.12.
+
 ### 0.11.0
 
 - One **Scan /boot** button replaces **Measure /boot** and **List boot entries**. A single authentication fills in leftover kernels, snapshot boot entries, kernel sizes and space used.

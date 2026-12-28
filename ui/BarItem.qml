@@ -1,5 +1,5 @@
 import QtQuick
-import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 WidgetButton {
@@ -7,7 +7,7 @@ WidgetButton {
 
   property var item: null
   property real ringSize: 18
-  property color alertColor: Color.urgent
+  property color alertColor: Commons.Color.urgent
 
   horizontalMargin: 0
   hasVisualContent: true
@@ -28,7 +28,7 @@ WidgetButton {
       size: root.ringSize
       alertColor: root.alertColor
       foreground: root.foreground
-      background: root.bar ? root.bar.background : Color.background
+      background: root.bar ? root.bar.background : Commons.Color.background
     }
 
     Thermometer {

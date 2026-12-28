@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../Model.js" as Model
 
@@ -160,7 +161,7 @@ Column {
     height: Style.spacing.controlHeight
     color: "transparent"
     border.width: 1
-    border.color: Util.alpha(Color.foreground, search.activeFocus ? 0.8 : 0.25)
+    border.color: Util.alpha(Commons.Color.foreground, search.activeFocus ? 0.8 : 0.25)
     radius: Style.cornerRadius
 
     TextInput {
@@ -169,8 +170,8 @@ Column {
       anchors.leftMargin: Style.space(8)
       anchors.rightMargin: Style.space(8)
       verticalAlignment: TextInput.AlignVCenter
-      color: Color.foreground
-      selectionColor: Util.alpha(Color.foreground, 0.3)
+      color: Commons.Color.foreground
+      selectionColor: Util.alpha(Commons.Color.foreground, 0.3)
       font.family: Style.font.family
       font.pixelSize: Style.font.body
       maximumLength: 64
@@ -206,7 +207,7 @@ Column {
         width: parent.width
         height: rowColumn.implicitHeight + Style.space(8)
         radius: Style.cornerRadius
-        color: index === root.cursor ? Util.alpha(Color.foreground, 0.1) : "transparent"
+        color: index === root.cursor ? Util.alpha(Commons.Color.foreground, 0.1) : "transparent"
 
         Column {
           id: rowColumn

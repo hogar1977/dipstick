@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.Commons
+import qs.Commons as Commons
 import "../Model.js" as Model
 
 Item {
@@ -8,9 +9,9 @@ Item {
 
   property var item: null
   property real size: 18
-  property color alertColor: Color.urgent
-  property color foreground: Color.foreground
-  property color background: Color.background
+  property color alertColor: Commons.Color.urgent
+  property color foreground: Commons.Color.foreground
+  property color background: Commons.Color.background
 
   readonly property real stroke: 2
   readonly property real radius: (size - stroke) / 2
